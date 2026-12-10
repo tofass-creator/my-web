@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Webos – Business Dashboard</title>
+<!-- Samostatný soubor: stačí nahrát na GitHub. Napojení na Supabase nastavíte v bloku CONFIG níže. -->
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E✨%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700;800&family=Figtree:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f8ff;--surface:#fff;--ink:#16203a;--muted:#56627f;--line:#e3e8f6;--a:#5b5bea;--b:#1fb5b0;--bad:#d6405a;
+--grad:linear-gradient(135deg,#5b5bea 0%,#3d8bf0 50%,#1fb5b0 100%);--grad-soft:linear-gradient(135deg,#eceaff 0%,#e3f4ff 55%,#dffaf5 100%);
+--shadow:0 10px 30px -12px rgba(60,70,160,.25);--r:20px;--head:'Bricolage Grotesque','Trebuchet MS',system-ui,sans-serif;--body:'Figtree',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1426;--surface:#171e38;--ink:#eef1ff;--muted:#a3adcc;--line:#2a3358;--grad-soft:linear-gradient(135deg,#232557 0%,#173553 55%,#14403f 100%);--shadow:0 10px 30px -12px rgba(0,0,0,.6)}}
+*{box-sizing:border-box;margin:0}
+body{font-family:var(--body);color:var(--ink);background:var(--bg);line-height:1.5;font-size:15.5px;min-height:100vh;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);overflow-x:hidden}
+body::before,body::after{content:"";position:fixed;z-index:-1;border-radius:50%;filter:blur(90px);opacity:.4;pointer-events:none}
+body::before{width:520px;height:520px;background:#b7b6ff;top:-160px;left:-120px}body::after{width:480px;height:480px;background:#9ee9e0;bottom:-160px;right:-120px}
+h1,h2,h3{font-family:var(--head);line-height:1.15;letter-spacing:-.02em}h2{font-size:1.5rem;margin-bottom:12px}h3{font-size:1.1rem;margin-bottom:8px}
+p,small{color:var(--muted)}a{color:var(--a)}
+:focus-visible{outline:3px solid var(--a);outline-offset:2px;border-radius:8px}
+header{position:sticky;top:0;z-index:10;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);background:color-mix(in srgb,var(--bg) 78%,transparent);border-bottom:1px solid var(--line)}
+.bar{max-width:1180px;margin:0 auto;padding:10px 20px;display:flex;align-items:center;gap:14px;justify-content:space-between}
+.logo{display:flex;align-items:center;gap:10px;font-family:var(--head);font-weight:800;font-size:1.15rem;white-space:nowrap}
+.logo i{width:32px;height:32px;border-radius:10px;background:var(--grad);display:grid;place-items:center;color:#fff;font-style:normal}
+nav{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}nav::-webkit-scrollbar{display:none}
+nav button{font:600 .92rem var(--body);color:var(--muted);background:none;border:0;padding:8px 13px;border-radius:999px;cursor:pointer;white-space:nowrap;position:relative}
+nav button:hover{color:var(--ink);background:var(--grad-soft)}nav button[aria-current="true"]{color:#fff;background:var(--grad)}
+nav .bd{background:var(--bad);color:#fff;border-radius:99px;font-size:.72rem;padding:1px 7px;margin-left:5px}
+main{max-width:1180px;margin:0 auto;padding:22px 20px 60px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;box-shadow:var(--shadow)}
+.btn{font:600 .92rem var(--body);display:inline-flex;align-items:center;gap:8px;padding:10px 16px;border-radius:12px;border:0;cursor:pointer;text-decoration:none;transition:transform .2s}
+.btn.p{color:#fff;background:var(--grad)}.btn.p:hover{transform:translateY(-2px)}
+.btn.s{color:var(--ink);background:var(--surface);border:1px solid var(--line)}.btn.s:hover{border-color:var(--a)}.btn.d{color:var(--bad);background:var(--surface);border:1px solid var(--line)}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:11px;padding:9px 11px}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--a);box-shadow:0 0 0 4px rgba(91,91,234,.18)}textarea{min-height:70px;resize:vertical}
+label{display:block;font-weight:600;font-size:.88rem;margin-bottom:4px}.f{margin-bottom:12px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.grow{flex:1;min-width:150px}
+.grid{display:grid;gap:14px}.g4{grid-template-columns:repeat(4,1fr)}.g3{grid-template-columns:repeat(3,1fr)}.g2{grid-template-columns:repeat(2,1fr)}
+@media(max-width:900px){.g4{grid-template-columns:repeat(2,1fr)}.g3{grid-template-columns:repeat(2,1fr)}}@media(max-width:620px){.g4,.g3,.g2{grid-template-columns:1fr 1fr}.g2{grid-template-columns:1fr}}
+.stat small{font-weight:600;display:block}.stat b{display:block;font-family:var(--head);font-size:1.55rem;font-weight:800;margin-top:2px;word-break:break-word}.stat b.g{background:var(--grad);-webkit-background-clip:text;background-clip:text;color:transparent}
+.dl{font-size:.8rem;font-weight:600}.dl.up{color:#1a9d6c}.dl.dn{color:var(--bad)}
+.sec{margin:26px 0 12px;font-family:var(--head);font-weight:700;font-size:1.15rem}
+.tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:.92rem}th{text-align:left;font-size:.8rem;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}tr.click{cursor:pointer}tr.click:hover td{background:var(--grad-soft)}
+.pill{white-space:nowrap;font-size:.76rem;font-weight:700;padding:3px 10px;border-radius:99px;background:var(--line);color:var(--muted)}.pill.hot{background:var(--grad);color:#fff}.pill.mid{background:var(--grad-soft);color:var(--a)}.pill.ok{background:#d9f5ea;color:#157a53}.pill.bad{background:#fde3e8;color:var(--bad)}
+.chart svg{width:100%;height:auto;display:block}.chart h3{font-size:.98rem}.leg{display:flex;gap:14px;font-size:.8rem;color:var(--muted);flex-wrap:wrap}.leg i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px}
+.empty{text-align:center;padding:36px 10px}[hidden]{display:none!important}
+.modal{position:fixed;inset:0;background:rgba(15,20,40,.6);backdrop-filter:blur(6px);display:none;align-items:flex-start;justify-content:center;padding:24px 14px;z-index:50;overflow:auto}.modal.open{display:flex}
+.sheet{background:var(--surface);border-radius:24px;max-width:760px;width:100%;padding:24px}
+.kv div{display:flex;justify-content:space-between;gap:14px;border-bottom:1px solid var(--line);padding:6px 0;font-size:.92rem}.kv span{color:var(--muted)}.kv b{text-align:right;word-break:break-word}
+.chk{display:flex;gap:10px;align-items:flex-start}.chk input{width:auto;margin-top:5px}
+.ok{color:#1a9d6c;font-weight:600}.no{color:var(--bad);font-weight:600}
+#login{max-width:400px;margin:12vh auto}.err{color:var(--bad);font-size:.9rem;min-height:1.2em}
+.toast{position:fixed;left:50%;bottom:26px;transform:translate(-50%,20px);background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:12px;font-weight:600;opacity:0;pointer-events:none;transition:.3s;z-index:60}.toast.show{opacity:1;transform:translate(-50%,0)}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header><div class="bar"><div class="logo"><i>W</i>Business Dashboard</div><nav id="nav" hidden></nav><button class="btn s" id="out" type="button" hidden>Odhlásit</button></div></header>
+<main>
+  <section id="login" class="card" hidden><h2>Přihlášení</h2><p>Přihlaste se účtem ze Supabase. Přístup má jen administrátor.</p>
+    <form id="lf" style="margin-top:14px"><div class="f"><input type="text" id="lem" placeholder="E-mail" autocomplete="username" aria-label="E-mail"></div><div class="f"><input type="password" id="pw" placeholder="Heslo" autocomplete="current-password" aria-label="Heslo"></div><div class="err" id="le"></div><button class="btn p" type="submit">Přihlásit</button></form></section>
+  <div id="view" hidden></div>
+</main>
+<div class="modal" id="md"><div class="sheet" id="mc"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script>
+(function(){
+var $=function(s,r){return (r||document).querySelector(s)};
+var SV={web:'Tvorba webu',app:'Tvorba aplikace',website_care:'Website Care',growth_system:'Růstový systém',other:'Ostatní'};
+var LS={nova:'Nová',kontaktovana:'Kontaktována',komunikace:'Probíhá komunikace',schuzka:'Schůzka domluvena',nabidka:'Nabídka odeslána',ceka:'Čeká na rozhodnutí',vyhrano:'Vyhráno – zákazník získán',prohrano:'Prohráno',archivovano:'Archivováno'};
+var OS={nova:'Nová',ceka_na_zaplaceni:'Čeká na zaplacení',zaplacena:'Zaplacena',realizace:'Probíhá realizace',dokoncena:'Dokončena',zrusena:'Zrušena',vracena:'Vrácena'};
+var PS={nezaplaceno:'Nezaplaceno',zaplaceno:'Zaplaceno',castecne_vraceno:'Částečně vráceno',vraceno:'Vráceno'};
+var TY={lead_magnet:'Průvodce',poptavka:'Poptávka',kontakt:'Zpráva',growth_waitlist:'Čekací listina'};
+var SUBS={active:'Aktivní',trialing:'Zkušební',past_due:'Po splatnosti',canceled:'Zrušené',unpaid:'Nezaplacené',incomplete:'Nedokončené'};
+var TABS=[['prehled','Přehled'],['zakaznici','Zákazníci'],['poptavky','Poptávky'],['objednavky','Objednávky'],['predplatna','Předplatná'],['finance','Finance'],['analytika','Analytika'],['naklady','Náklady'],['upozorneni','Upozornění'],['nastaveni','Nastavení']];
+
+/* ============ NASTAVENÍ (vložte své hodnoty) ============ */
+var CONFIG={
+  SUPABASE_URL:'https://VASE-PROJEKT.supabase.co',   // Supabase > Project Settings > API > Project URL
+  SUPABASE_KEY:'VLOZTE_ANON_NEBO_PUBLISHABLE_KLIC',  // Supabase > Project Settings > API > anon / publishable klíč (NE service_role!)
+  SITE_URL:''                                         // adresa webu, např. https://www.vasedomena.cz (jen pro zobrazení stavu Stripe, volitelné)
+};
+/* ============ PŘIHLÁŠENÍ A DATA (Supabase přímo z prohlížeče, chráněno RLS) ============ */
+var SESS=null;try{SESS=JSON.parse(localStorage.getItem('wd')||'null')}catch(e){}
+function keep(s){SESS=s;try{s?localStorage.setItem('wd',JSON.stringify(s)):localStorage.removeItem('wd')}catch(e){}}
+function authCall(path,body){return fetch(CONFIG.SUPABASE_URL+'/auth/v1/'+path,{method:'POST',headers:{apikey:CONFIG.SUPABASE_KEY,'Content-Type':'application/json'},body:JSON.stringify(body)})}
+function setSess(j,email){keep({at:j.access_token,rt:j.refresh_token,email:email||(j.user&&j.user.email),exp:Date.now()+(j.expires_in||3600)*1000})}
+async function token(){
+  if(!SESS)throw '401';
+  if(Date.now()>SESS.exp-60000){var r=await authCall('token?grant_type=refresh_token',{refresh_token:SESS.rt});if(!r.ok){keep(null);throw '401'}setSess(await r.json(),SESS.email)}
+  return SESS.at}
+async function sb(path,opt){opt=opt||{};var t=await token();
+  var r=await fetch(CONFIG.SUPABASE_URL+'/rest/v1/'+path,Object.assign({},opt,{headers:Object.assign({apikey:CONFIG.SUPABASE_KEY,Authorization:'Bearer '+t,'Content-Type':'application/json',Prefer:'return=representation'},opt.headers||{})}));
+  if(r.status===401){keep(null);throw '401'}
+  var x=await r.text();if(!r.ok)throw new Error('supabase '+r.status+' '+x);return x?JSON.parse(x):null}
+async function login(email,pw){
+  if(/VASE-PROJEKT|VLOZTE_/.test(CONFIG.SUPABASE_URL+CONFIG.SUPABASE_KEY))throw new Error('config');
+  var r;try{r=await authCall('token?grant_type=password',{email:email,password:pw})}catch(e){throw new Error('network')}
+  if(!r.ok){var j={};try{j=await r.json()}catch(e){}var m=String((j.error_code||'')+' '+(j.msg||j.error_description||j.message||''));
+    if(r.status===401||/invalid api key|no api key|apikey/i.test(m))throw new Error('key');
+    if(/email_not_confirmed|not confirmed/i.test(m))throw new Error('unconfirmed');
+    throw new Error('creds')}
+  setSess(await r.json(),email);
+  var a;try{a=await sb('rpc/is_admin',{method:'POST',body:'{}'})}catch(e){keep(null);throw new Error('rpc')}
+  if(a!==true){keep(null);throw new Error('noadmin')}}
+var LOGIN_ERR={config:'Nejdřív vložte SUPABASE_URL a klíč do souboru (blok CONFIG na začátku skriptu) a nahrajte ho znovu na GitHub.',network:'Nelze se připojit k Supabase. Zkontrolujte SUPABASE_URL v souboru (musí vypadat jako https://abcd1234.supabase.co).',key:'Supabase odmítl klíč. Zkontrolujte SUPABASE_KEY (anon nebo publishable klíč, ne service_role).',unconfirmed:'E-mail tohoto uživatele není potvrzený. V Supabase (Authentication > Users) uživatele smažte a vytvořte znovu se zaškrtnutým „Auto Confirm User“.',creds:'Nesprávný e-mail nebo heslo. V Supabase (Authentication > Users) ověřte, že uživatel existuje, a případně mu nastavte nové heslo.',rpc:'V databázi chybí funkce is_admin nebo ji nejde zavolat. Spusťte znovu supabase_komplet.sql v SQL Editoru.',noadmin:'Přihlášení proběhlo, ale tento e-mail není v tabulce admins. Spusťte SQL s tímto e-mailem (insert into admins).'};
+
+const UUID = /^[0-9a-f-]{36}$/;
+const SERV = ['web', 'app', 'website_care', 'growth_system', 'other'];
+const num = v => Number(v || 0);
+const COLS = { customers: ['name', 'phone', 'company', 'website', 'source', 'status', 'note'], leads: ['status', 'note', 'service'], orders: ['title', 'service', 'amount_czk', 'status'], expenses: ['date', 'category', 'amount_czk', 'note'] };
+const TABLES = { customers: 'customers', leads: 'leads', orders: 'orders', subs: 'subscriptions', payments: 'payments', expenses: 'expenses', notifications: 'notifications' };
+const LEAD_ST = ['nova', 'kontaktovana', 'komunikace', 'schuzka', 'nabidka', 'ceka', 'vyhrano', 'prohrano', 'archivovano'];
+const ORD_ST = ['nova', 'ceka_na_zaplaceni', 'zaplacena', 'realizace', 'dokoncena', 'zrusena', 'vracena'];
+
+const net = p => (p.status === 'failed' ? 0 : num(p.amount_czk) - num(p.refunded_czk));
+const monthly = s => (s.interval === 'year' ? num(s.amount_czk) / 12 : num(s.amount_czk));
+const isActive = s => s.status === 'active' || s.status === 'trialing';
+const pct = (c, p) => (p ? Math.round(((c - p) / p) * 1000) / 10 : null);
+
+async function overview(q) {
+  const [pay, ord, cus, led, sub, exp] = await Promise.all(['payments', 'orders', 'customers', 'leads', 'subscriptions', 'expenses'].map(t => sb(t + '?select=*&limit=5000')));
+  const first = Math.min(Date.now(), ...[].concat(pay, ord, cus, led, sub).map(r => +new Date(r.created_at)), ...exp.map(r => +new Date(r.date)));
+  const to = q.to ? new Date(q.to + 'T23:59:59.999Z') : new Date();
+  let from = q.from ? new Date(q.from + 'T00:00:00Z') : new Date(to.getTime() - 30 * 864e5);
+  if (+from < first) from = new Date(first);
+  const len = to - from, pf = new Date(+from - len - 1), pt = new Date(+from - 1);
+  const inR = (d, a, b) => { const t = +new Date(d); return t >= +a && t <= +b; };
+  const revIn = (a, b) => pay.filter(p => inR(p.created_at, a, b)).reduce((s, p) => s + net(p), 0);
+  const expIn = (a, b) => exp.filter(e => inR(e.date, a, b)).reduce((s, e) => s + num(e.amount_czk), 0);
+  const payers = {}; pay.forEach(p => { if (p.status !== 'failed' && p.customer_id) { const o = payers[p.customer_id] || (payers[p.customer_id] = { n: 0, sum: 0, last: 0 }); o.n++; o.sum += net(p); o.last = Math.max(o.last, +new Date(p.created_at)); } });
+  const revenueTotal = pay.reduce((s, p) => s + net(p), 0), payerIds = Object.keys(payers).filter(k => payers[k].sum > 0);
+  const act = sub.filter(isActive), mrr = act.reduce((s, x) => s + monthly(x), 0);
+  const byService = {}; SERV.forEach(k => { byService[k] = pay.filter(p => (SERV.includes(p.service) ? p.service : 'other') === k && inR(p.created_at, from, to)).reduce((s, p) => s + net(p), 0); });
+  const baseSubs = sub.filter(x => x.started_at && +new Date(x.started_at) < +from && (!x.canceled_at || +new Date(x.canceled_at) >= +from));
+  const canceledBase = baseSubs.filter(x => x.canceled_at && inR(x.canceled_at, from, to)).length;
+  const ordOk = ord.filter(o => o.status !== 'zrusena');
+  const unpaid = ord.filter(o => o.payment_status === 'nezaplaceno' && o.status !== 'zrusena');
+  const leadsP = led.filter(l => inR(l.created_at, from, to)), won = led.filter(l => l.won_at);
+  const cnt = (arr, f) => arr.reduce((m, x) => { const k = f(x) || 'neuvedeno'; m[k] = (m[k] || 0) + 1; return m; }, {});
+  const stats = {
+    revenue_total: revenueTotal, revenue_period: revIn(from, to), revenue_prev: revIn(pf, pt), by_service: byService,
+    mrr, arr: mrr * 12, expenses_total: exp.reduce((s, e) => s + num(e.amount_czk), 0), expenses_period: expIn(from, to), expenses_prev: expIn(pf, pt),
+    avg_order: ordOk.length ? ordOk.reduce((s, o) => s + num(o.amount_czk), 0) / ordOk.length : 0,
+    unpaid_count: unpaid.length, unpaid_sum: unpaid.reduce((s, o) => s + num(o.amount_czk), 0),
+    refunds_period: pay.filter(p => inR(p.created_at, from, to)).reduce((s, p) => s + num(p.refunded_czk), 0),
+    customers_total: cus.length, customers_new: cus.filter(c => inR(c.created_at, from, to)).length, customers_prev: cus.filter(c => inR(c.created_at, pf, pt)).length,
+    customers_active: cus.filter(c => act.some(s => s.customer_id === c.id) || (payers[c.id] && payers[c.id].last > Date.now() - 90 * 864e5)).length,
+    customers_paid: payerIds.length, customers_subscribed: new Set(act.map(s => s.customer_id)).size,
+    customers_repeat: Object.values(payers).filter(o => o.n >= 2).length, avg_spend: payerIds.length ? revenueTotal / payerIds.length : 0,
+    subs_total: sub.length, subs_active: act.length, subs_new: sub.filter(s => s.started_at && inR(s.started_at, from, to)).length, subs_prev: sub.filter(s => s.started_at && inR(s.started_at, pf, pt)).length,
+    subs_canceled: sub.filter(s => s.canceled_at && inR(s.canceled_at, from, to)).length, subs_failed: sub.reduce((s, x) => s + num(x.failed_payments), 0),
+    churn: baseSubs.length ? Math.round((canceledBase / baseSubs.length) * 1000) / 10 : 0, avg_sub: act.length ? mrr / act.length : 0,
+    leads_period: leadsP.length, leads_prev: led.filter(l => inR(l.created_at, pf, pt)).length, leads_new: led.filter(l => l.status === 'nova').length,
+    leads_won_period: leadsP.filter(l => l.status === 'vyhrano').length, conversion: leadsP.length ? Math.round((leadsP.filter(l => l.status === 'vyhrano').length / leadsP.length) * 1000) / 10 : 0,
+    avg_days_to_win: won.length ? Math.round(won.reduce((s, l) => s + (+new Date(l.won_at) - +new Date(l.created_at)) / 864e5, 0) / won.length * 10) / 10 : 0,
+    leads_by_service: cnt(leadsP, l => l.service), leads_by_source: cnt(leadsP, l => l.source || l.type), orders_by_status: cnt(ord, o => o.status)
+  };
+  stats.result_period = stats.revenue_period - stats.expenses_period; stats.result_total = revenueTotal - stats.expenses_total;
+  stats.delta = { revenue: pct(stats.revenue_period, stats.revenue_prev), expenses: pct(stats.expenses_period, stats.expenses_prev), customers: pct(stats.customers_new, stats.customers_prev), subs: pct(stats.subs_new, stats.subs_prev), leads: pct(stats.leads_period, stats.leads_prev) };
+  // Časová řada: dny (do 35 dní) nebo měsíce
+  const daily = len <= 35 * 864e5, buckets = [];
+  if (daily) for (let t = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate())); t <= to; t = new Date(+t + 864e5)) buckets.push([+t, +t + 864e5 - 1, t.toISOString().slice(5, 10)]);
+  else for (let t = new Date(Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), 1)); t <= to; t = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 1))) { const n = new Date(Date.UTC(t.getUTCFullYear(), t.getUTCMonth() + 1, 1)); buckets.push([+t, +n - 1, t.toISOString().slice(0, 7)]); }
+  const S = f => buckets.map(([a, b]) => f(new Date(a), new Date(b)));
+  const series = { labels: buckets.map(b => b[2]),
+    revenue: S((a, b) => revIn(a, b)), expenses: S((a, b) => expIn(a, b)),
+    customers: S((a, b) => cus.filter(c => +new Date(c.created_at) <= +b).length),
+    subs: S((a, b) => sub.filter(s => s.started_at && +new Date(s.started_at) <= +b && (!s.canceled_at || +new Date(s.canceled_at) > +b)).length),
+    mrr: S((a, b) => Math.round(sub.filter(s => s.started_at && +new Date(s.started_at) <= +b && (!s.canceled_at || +new Date(s.canceled_at) > +b)).reduce((t, s) => t + monthly(s), 0))),
+    leads: S((a, b) => led.filter(l => inR(l.created_at, a, b)).length), won: S((a, b) => led.filter(l => l.won_at && inR(l.won_at, a, b)).length) };
+  return { stats, series, period: { from: from.toISOString().slice(0, 10), to: to.toISOString().slice(0, 10) } };
+}
+
+async function listData(entity, q) {
+  const rows = await sb(TABLES[entity] + '?select=*&order=' + (entity === 'expenses' ? 'date' : 'created_at') + '.desc&limit=5000');
+  if (q && q.from) rows.splice(0, rows.length, ...rows.filter(r => (r.date || r.created_at) >= q.from));
+  if (q && q.to) rows.splice(0, rows.length, ...rows.filter(r => (r.date || r.created_at).slice(0, 10) <= q.to));
+  if (q && q.service) rows.splice(0, rows.length, ...rows.filter(r => (r.service || r.product) === q.service));
+  if (['orders', 'subs', 'payments', 'customers'].includes(entity)) {
+    const cus = await sb('customers?select=id,email,name,company&limit=5000'), m = Object.fromEntries(cus.map(c => [c.id, c]));
+    rows.forEach(r => { const c = m[r.customer_id || (entity === 'customers' ? r.id : '')]; if (c) { r.cname = c.name || c.company || c.email; r.cemail = c.email; } });
+    if (entity === 'customers') {
+      const [pay, ord, sub] = await Promise.all(['payments', 'orders', 'subscriptions'].map(t => sb(t + '?select=*&limit=5000')));
+      rows.forEach(c => { const p = pay.filter(x => x.customer_id === c.id); c.revenue = p.reduce((s, x) => s + net(x), 0); c.refunded = p.reduce((s, x) => s + num(x.refunded_czk), 0); c.orders = ord.filter(x => x.customer_id === c.id); c.payments = p; c.subs = sub.filter(x => x.customer_id === c.id); c.services = [...new Set(c.orders.map(o => o.service))]; });
+    }
+  }
+  return rows;
+}
+
+var DEFAULTS={price_growth:490,price_care:790,price_landing:8000,price_web_min:11000,price_web_max:22000,price_auto_min:14000,price_auto_max:25000,expense_categories:['Software','Hosting','Domény','API','Marketing','Reklama','Externí služby','Ostatní']};
+var pick=function(src,keys){var o={};keys.forEach(function(k){if(src[k]!==undefined)o[k]=src[k]});return o};
+var ins=function(t,row,prefer){return sb(t,{method:'POST',headers:{Prefer:prefer||'return=representation'},body:JSON.stringify(row)})};
+var dup=function(e){return /supabase 409/.test(String(e&&e.message))};
+async function settings(){var o=Object.assign({},DEFAULTS);try{(await sb('settings?select=key,value')).forEach(function(r){o[r.key]=r.value})}catch(e){if(e==='401')throw e}return o}
+async function notify(type,title,body){try{await ins('notifications',{type:type,title:title,body:body||null},'return=minimal')}catch(e){}}
+async function upsertCustomer(c){
+  var email=String(c.email||'').trim().toLowerCase(),find=async function(){return (await sb('customers?email=eq.'+encodeURIComponent(email)+'&limit=1'))[0]},ex=await find();
+  if(!ex){var row={};['name','phone','company','website','source','first_contact_at'].forEach(function(k){if(c[k])row[k]=c[k]});
+    try{return Object.assign({},(await ins('customers',Object.assign({email:email},row)))[0],{created:true})}catch(e){if(!dup(e))throw e;ex=await find()}}
+  var patch={};['name','phone','company','website'].forEach(function(k){if(!ex[k]&&c[k])patch[k]=c[k]});
+  if(Object.keys(patch).length)await sb('customers?id=eq.'+ex.id,{method:'PATCH',body:JSON.stringify(patch)});
+  return Object.assign({},ex,patch,{created:false})}
+var MAIL=/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+async function run(act,q,body){
+  var bad=function(){throw new Error('bad')};
+  if(act==='overview')return Object.assign({ok:true},await overview(q));
+  if(act==='data'&&TABLES[q.entity])return {ok:true,rows:await listData(q.entity,q)};
+  if(act==='settings')return {ok:true,settings:await settings()};
+  if(act==='stripe'){var wv=false,rdy=null;try{var r=await sb('settings?key=eq.stripe_webhook_verified&select=value');wv=!!(r[0]&&r[0].value)}catch(e){}
+    if(CONFIG.SITE_URL){try{rdy=!!(await (await fetch(CONFIG.SITE_URL.replace(/\/$/,'')+'/api/config')).json()).stripeReady}catch(e){}}
+    return {ok:true,stripe:{enabled:null,secretKey:null,priceId:null,webhookSecret:null,priceValid:null,webhookVerified:wv,ready:rdy},integrations:{email:null,notifyOwner:null,analytics:null}}}
+  if(act==='save'){var ent=q.entity,id=body.id;
+    if(ent==='settings'){if(!(body.key in DEFAULTS))bad();var v=body.key==='expense_categories'?[].concat(body.value).map(function(x){return String(x).slice(0,40)}).filter(Boolean).slice(0,30):num(body.value);
+      if(body.key!=='expense_categories'&&!(v>=0))bad();await ins('settings',{key:body.key,value:v},'resolution=merge-duplicates,return=minimal');return {ok:true}}
+    if(!COLS[ent])bad();var f=pick(body,COLS[ent]);
+    if(f.status&&((ent==='leads'&&LEAD_ST.indexOf(f.status)<0)||(ent==='orders'&&ORD_ST.indexOf(f.status)<0)))bad();
+    if(f.service&&SERV.indexOf(f.service)<0)bad();
+    if(f.amount_czk!==undefined){f.amount_czk=num(f.amount_czk);if(!(f.amount_czk>=0))bad()}
+    if(id){if(!UUID.test(id))bad();await sb(ent+'?id=eq.'+id,{method:'PATCH',body:JSON.stringify(f),headers:{Prefer:'return=minimal'}})}
+    else if(ent==='customers'){if(!MAIL.test(body.email||''))bad();var c=await upsertCustomer(Object.assign({},f,{email:body.email}));await sb('customers?id=eq.'+c.id,{method:'PATCH',body:JSON.stringify(f),headers:{Prefer:'return=minimal'}})}
+    else if(ent==='orders'){if(!UUID.test(body.customer_id||'')||SERV.indexOf(f.service)<0)bad();await ins('orders',Object.assign({},f,{customer_id:body.customer_id,status:f.status||'ceka_na_zaplaceni'}),'return=minimal');await notify('order_new','Nová objednávka',f.title||f.service)}
+    else if(ent==='expenses'){if(!f.date||!f.category||!(f.amount_czk>=0))bad();await ins('expenses',f,'return=minimal')}
+    else bad();
+    return {ok:true}}
+  if(act==='delete'){if(['expenses','leads','notifications'].indexOf(q.entity)<0||!UUID.test(body.id||''))bad();await sb(q.entity+'?id=eq.'+body.id,{method:'DELETE',headers:{Prefer:'return=minimal'}});return {ok:true}}
+  if(act==='convert'){if(!UUID.test(body.lead_id||''))bad();
+    var lead=(await sb('leads?id=eq.'+body.lead_id+'&limit=1'))[0];if(!lead)bad();
+    var email=String(body.email||lead.email||'').trim().toLowerCase();if(!MAIL.test(email))bad();
+    var cust=await upsertCustomer({email:email,name:lead.name||lead.company,phone:lead.phone,company:lead.company,website:lead.website,source:lead.source||lead.type,first_contact_at:lead.created_at});
+    var svc=SERV.indexOf(body.service)>-1?body.service:SERV.indexOf(lead.service)>-1?lead.service:'other';
+    await ins('orders',{customer_id:cust.id,lead_id:lead.id,service:svc,title:String(body.title||'').slice(0,200)||null,amount_czk:num(body.amount),status:'ceka_na_zaplaceni'},'return=minimal');
+    var now=new Date().toISOString();
+    await sb('leads?id=eq.'+lead.id,{method:'PATCH',body:JSON.stringify({status:'vyhrano',customer_id:cust.id,won_at:now}),headers:{Prefer:'return=minimal'}});
+    await sb('customers?id=eq.'+cust.id,{method:'PATCH',body:JSON.stringify({won_at:now}),headers:{Prefer:'return=minimal'}});
+    await notify('order_new','Nová objednávka',(cust.company||cust.email)+' · '+svc);return {ok:true}}
+  if(act==='markpaid'){if(!UUID.test(body.order_id||''))bad();
+    var o=(await sb('orders?id=eq.'+body.order_id+'&limit=1'))[0];if(!o||o.payment_status!=='nezaplaceno'||num(o.amount_czk)<=0)bad();
+    await ins('payments',{customer_id:o.customer_id,order_id:o.id,service:o.service,amount_czk:o.amount_czk,status:'paid',method:String(body.method||'převod').slice(0,30),stripe_ref:'manual:'+o.id},'return=minimal');
+    await sb('orders?id=eq.'+o.id,{method:'PATCH',body:JSON.stringify({payment_status:'zaplaceno',status:(o.status==='ceka_na_zaplaceni'||o.status==='nova')?'zaplacena':o.status,payment_method:body.method||'převod'}),headers:{Prefer:'return=minimal'}});
+    await notify('payment','Platba zaznamenána',o.amount_czk+' Kč');return {ok:true}}
+  if(act==='refund'){if(!UUID.test(body.payment_id||''))bad();
+    var p=(await sb('payments?id=eq.'+body.payment_id+'&limit=1'))[0],amt=num(body.amount);
+    if(!p||p.status==='failed'||p.method==='stripe'||!(amt>0)||amt>num(p.amount_czk))bad();
+    var full=amt>=num(p.amount_czk);
+    await sb('payments?id=eq.'+p.id,{method:'PATCH',body:JSON.stringify({refunded_czk:amt,status:full?'refunded':'partially_refunded'}),headers:{Prefer:'return=minimal'}});
+    if(p.order_id)await sb('orders?id=eq.'+p.order_id,{method:'PATCH',body:JSON.stringify({refunded_czk:amt,payment_status:full?'vraceno':'castecne_vraceno'}),headers:{Prefer:'return=minimal'}});
+    await notify('refund','Vratka zaznamenána',amt+' Kč');return {ok:true}}
+  if(act==='read'){var fl=body.all?'read=eq.false':UUID.test(body.id||'')?'id=eq.'+body.id:null;if(!fl)bad();await sb('notifications?'+fl,{method:'PATCH',body:JSON.stringify({read:true}),headers:{Prefer:'return=minimal'}});return {ok:true}}
+  bad()}
+function api(a,m,b,q){var qq={};new URLSearchParams(q||'').forEach(function(v,k){qq[k]=v});return run(a,qq,b||{})}
+function csvDownload(rows,name){var flat=rows.map(function(r){var o=Object.assign({},r);delete o.orders;delete o.payments;delete o.subs;return o}),cols=flat[0]?Object.keys(flat[0]):['prazdne'];
+  var t='\ufeff'+[cols.join(';')].concat(flat.map(function(r){return cols.map(function(c){return '"'+String(r[c]==null?'':typeof r[c]==='object'?JSON.stringify(r[c]):r[c]).replace(/"/g,'""')+'"'}).join(';')})).join('\n');
+  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([t],{type:'text/csv;charset=utf-8'}));a.download=name+'.csv';a.click()}
+
+var tab='prehled',per={k:'30d'},D={},ov=null,unread=0;
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+var tt;function say(m){var t=$('#toast');t.textContent=m;t.classList.add('show');clearTimeout(tt);tt=setTimeout(function(){t.classList.remove('show')},2400)}
+var kc=function(n){return Math.round(+n||0).toLocaleString('cs-CZ')+' Kč'};
+var dt=function(s){return s?new Date(s).toLocaleDateString('cs-CZ'):'–'};
+function show(login){$('#login').hidden=!login;$('#view').hidden=login;$('#nav').hidden=login;$('#out').hidden=login}
+function opts(o,sel,all){return (all?'<option value="">'+all+'</option>':'')+Object.keys(o).map(function(k){return '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+o[k]+'</option>'}).join('')}
+function tbl(cols,rows,click){return rows.length?'<div class="tw card" style="padding:6px"><table><thead><tr>'+cols.map(function(c){return '<th>'+c[0]+'</th>'}).join('')+'</tr></thead><tbody>'+rows.map(function(r,i){return '<tr'+(click?' class="click" data-row="'+i+'"':'')+'>'+cols.map(function(c){return '<td>'+c[1](r)+'</td>'}).join('')+'</tr>'}).join('')+'</tbody></table></div>':'<div class="card empty"><h3>Zatím nic</h3><p>Data se tu objeví automaticky.</p></div>'}
+function stat(l,v,g,d){return '<div class="card stat"><small>'+l+'</small><b'+(g?' class="g"':'')+'>'+v+'</b>'+(d==null?'':'<span class="dl '+(d>=0?'up':'dn')+'">'+(d>=0?'▲ ':'▼ ')+Math.abs(d)+' % proti předchozímu období</span>')+'</div>'}
+function chart(t,labels,sets,kind,money){
+  var W=640,H=210,P=34,max=Math.max.apply(null,[1].concat.apply([],sets.map(function(s){return s.v}))),n=labels.length||1,s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(t)+'">';
+  for(var g=0;g<=3;g++){var y=H-P-(H-P-12)*g/3;s+='<line x1="'+P+'" x2="'+W+'" y1="'+y+'" y2="'+y+'" stroke="var(--line)"/><text x="0" y="'+(y+4)+'" font-size="10" fill="var(--muted)">'+(max*g/3>=1000?Math.round(max*g/3/1000)+'k':Math.round(max*g/3))+'</text>'}
+  var cw=(W-P)/n;
+  sets.forEach(function(st,si){var col=['var(--a)','var(--b)','#ff8a65'][si%3];
+    if(kind==='line'){s+='<polyline fill="none" stroke="'+col+'" stroke-width="2.5" points="'+st.v.map(function(v,i){return (P+cw*(i+.5))+','+(H-P-(H-P-12)*v/max)}).join(' ')+'"/>'+st.v.map(function(v,i){return '<circle cx="'+(P+cw*(i+.5))+'" cy="'+(H-P-(H-P-12)*v/max)+'" r="3" fill="'+col+'"><title>'+labels[i]+': '+(money?kc(v):v)+'</title></circle>'}).join('')}
+    else{var bw=Math.max(2,cw*.7/sets.length);s+=st.v.map(function(v,i){var h=(H-P-12)*v/max;return '<rect x="'+(P+cw*i+cw*.15+bw*si)+'" y="'+(H-P-h)+'" width="'+bw+'" height="'+h+'" rx="3" fill="'+col+'"><title>'+labels[i]+': '+(money?kc(v):v)+'</title></rect>'}).join('')}});
+  var step=Math.ceil(n/8);labels.forEach(function(l,i){if(i%step===0)s+='<text x="'+(P+cw*(i+.5))+'" y="'+(H-12)+'" font-size="10" text-anchor="middle" fill="var(--muted)">'+esc(l)+'</text>'});
+  return '<div class="card chart"><h3>'+t+'</h3>'+s+'</svg><div class="leg">'+sets.map(function(st,si){return '<span><i style="background:'+['var(--a)','var(--b)','#ff8a65'][si%3]+'"></i>'+st.n+'</span>'}).join('')+'</div></div>'}
+function objChart(t,o,names,money){var k=Object.keys(o);return k.length?chart(t,k.map(function(x){return names&&names[x]||x}),[{n:t,v:k.map(function(x){return o[x]})}],'bar',money):'<div class="card chart"><h3>'+t+'</h3><p>Zatím žádná data.</p></div>'}
+
+/* období */
+function range(){var k=per.k,t=new Date(),iso=function(d){return d.toISOString().slice(0,10)},d=function(n){return new Date(+t-n*864e5)};
+  if(k==='7d')return {from:iso(d(7)),to:iso(t)};if(k==='30d')return {from:iso(d(30)),to:iso(t)};
+  if(k==='month')return {from:iso(new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),1))),to:iso(t)};
+  if(k==='last'){var a=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()-1,1)),b=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth(),0));return {from:iso(a),to:iso(b)}}
+  if(k==='12m')return {from:iso(d(365)),to:iso(t)};if(k==='all')return {from:'2000-01-01',to:iso(t)};return {from:per.f||iso(d(30)),to:per.t||iso(t)}}
+function perBar(){return '<div class="row" style="margin-bottom:16px"><select id="pk" style="width:auto" aria-label="Období">'+opts({'7d':'Posledních 7 dní','30d':'Posledních 30 dní',month:'Aktuální měsíc',last:'Minulý měsíc','12m':'Posledních 12 měsíců',all:'Celé období',custom:'Vlastní období'},per.k)+'</select>'+(per.k==='custom'?'<input type="date" id="pf" style="width:auto" value="'+(per.f||'')+'" aria-label="Od"><input type="date" id="pt" style="width:auto" value="'+(per.t||'')+'" aria-label="Do">':'')+'<small>Vratky jsou odečteny v období původní platby.</small></div>'}
+function bindPer(){$('#pk').onchange=function(){per.k=this.value;load()};if($('#pf')){$('#pf').onchange=function(){per.f=this.value;load()};$('#pt').onchange=function(){per.t=this.value;load()}}}
+
+/* načítání */
+function loadNotif(){return api('data','GET',null,'entity=notifications').then(function(d){D.notifications=d.rows;unread=d.rows.filter(function(n){return !n.read}).length;drawNav()})}
+function drawNav(){$('#nav').innerHTML=TABS.map(function(t){return '<button type="button" data-tab="'+t[0]+'" aria-current="'+(t[0]===tab)+'">'+t[1]+(t[0]==='upozorneni'&&unread?'<span class="bd">'+unread+'</span>':'')+'</button>'}).join('')}
+function load(){
+  var need={prehled:'ov',finance:'ov',analytika:'ov'}[tab],p=[];
+  if(need){var r=range();p.push(api('overview','GET',null,'from='+r.from+'&to='+r.to).then(function(d){ov=d}))}
+  var E={zakaznici:['customers'],poptavky:['leads','customers'],objednavky:['orders','customers'],predplatna:['subs'],finance:['payments','expenses'],analytika:[],naklady:['expenses'],upozorneni:['notifications']}[tab]||[];
+  E.forEach(function(e){p.push(api('data','GET',null,'entity='+e).then(function(d){D[e]=d.rows}))});
+  if(tab==='nastaveni')p.push(Promise.all([api('stripe'),api('settings')]).then(function(r){D.stripe=r[0];D.settings=r[1].settings}));
+  return Promise.all(p).then(function(){show(false);drawNav();draw();loadNotif()}).catch(function(e){if(e==='401')show(true);else{say('Načtení se nepovedlo');console.error(e)}})}
+function draw(){var v=$('#view');v.innerHTML=({prehled:vPrehled,zakaznici:vZak,poptavky:vPop,objednavky:vObj,predplatna:vSub,finance:vFin,analytika:vAn,naklady:vNak,upozorneni:vUp,nastaveni:vSet})[tab]();bind()}
+
+/* přehled */
+function vPrehled(){var s=ov.stats,d=s.delta,sr=ov.series;
+  return perBar()+'<div class="sec" style="margin-top:0">Finance</div><div class="grid g4">'+[stat('Přijaté tržby celkem',kc(s.revenue_total),1),stat('Tržby v období',kc(s.revenue_period),1,d.revenue),stat('Tržby: tvorba webů',kc(s.by_service.web)),stat('Tržby: aplikace',kc(s.by_service.app)),stat('Tržby: Website Care',kc(s.by_service.website_care)),stat('Tržby: Růstový systém',kc(s.by_service.growth_system)),stat('Tržby: ostatní',kc(s.by_service.other)),stat('MRR',kc(s.mrr),1),stat('ARR',kc(s.arr)),stat('Evidované náklady celkem',kc(s.expenses_total),0),stat('Orientační provozní výsledek',kc(s.result_period),1),stat('Průměrná hodnota objednávky',kc(s.avg_order)),stat('Nezaplacené objednávky',s.unpaid_count+' · '+kc(s.unpaid_sum)),stat('Vrácené platby',kc(s.refunds_period))].join('')+'</div>'+
+  '<div class="sec">Zákazníci</div><div class="grid g4">'+[stat('Zákazníci celkem',s.customers_total),stat('Noví v období',s.customers_new,0,d.customers),stat('Aktivní zákazníci',s.customers_active),stat('S alespoň 1 platbou',s.customers_paid),stat('S aktivním předplatným',s.customers_subscribed),stat('Opakovaní zákazníci',s.customers_repeat),stat('Průměrná útrata',kc(s.avg_spend)),stat('Lifetime Revenue',kc(s.revenue_total))].join('')+'</div>'+
+  '<div class="sec">Předplatná</div><div class="grid g4">'+[stat('Předplatitelé celkem',s.subs_total),stat('Aktivní předplatitelé',s.subs_active,1),stat('Noví předplatitelé',s.subs_new,0,d.subs),stat('Zrušená předplatná',s.subs_canceled),stat('Neúspěšné platby',s.subs_failed),stat('Churn rate',s.churn+' %'),stat('Průměr na předplatitele',kc(s.avg_sub)),stat('Poptávky v období',s.leads_period,0,d.leads)].join('')+'</div>'+
+  '<div class="sec">Grafy</div><div class="grid g2">'+charts(sr,s)+'</div>'}
+function charts(sr,s){return chart('Vývoj tržeb',sr.labels,[{n:'Tržby',v:sr.revenue}],'bar',1)+chart('Vývoj nákladů',sr.labels,[{n:'Náklady',v:sr.expenses}],'bar',1)+objChart('Příjmy podle služeb',s.by_service,SV,1)+chart('Vývoj zákazníků',sr.labels,[{n:'Zákazníci',v:sr.customers}],'line')+chart('Vývoj předplatitelů',sr.labels,[{n:'Aktivní předplatitelé',v:sr.subs}],'line')+chart('Vývoj MRR',sr.labels,[{n:'MRR',v:sr.mrr}],'line',1)+objChart('Zdroje poptávek',s.leads_by_source,TY)+chart('Poptávky a získaní zákazníci',sr.labels,[{n:'Poptávky',v:sr.leads},{n:'Vyhráno',v:sr.won}],'bar')+objChart('Objednávky podle stavu',s.orders_by_status,OS)+chart('Tržby vs. náklady',sr.labels,[{n:'Tržby',v:sr.revenue},{n:'Náklady',v:sr.expenses}],'line',1)}
+
+/* zákazníci */
+function exp(e){return '<button class="btn s" type="button" data-exp="'+e+'">Export CSV</button>'}
+function vZak(){var rows=D.customers;return '<div class="row" style="margin-bottom:14px"><input class="grow" id="q" placeholder="Hledat jméno, e-mail, firmu…" aria-label="Hledat"><select id="fs" style="width:auto" aria-label="Služba">'+opts(SV,'','Všechny služby')+'</select><select id="so" style="width:auto" aria-label="Řazení"><option value="n">Nejnovější</option><option value="r">Podle tržeb</option></select><button class="btn p" id="nc" type="button">Nový zákazník</button>'+exp('customers')+'</div><div id="tb"></div>'}
+function zakTable(){var q=($('#q').value||'').toLowerCase(),fs=$('#fs').value,so=$('#so').value,r=D.customers.filter(function(c){return (!q||JSON.stringify([c.name,c.email,c.company,c.phone]).toLowerCase().indexOf(q)>-1)&&(!fs||c.services.indexOf(fs)>-1)});if(so==='r')r=r.slice().sort(function(a,b){return b.revenue-a.revenue});window._z=r;
+  $('#tb').innerHTML=tbl([['Zákazník',function(c){return '<b>'+esc(c.name||c.company||c.email)+'</b><br><small>'+esc(c.email)+'</small>'}],['Telefon',function(c){return esc(c.phone||'–')}],['Služby',function(c){return esc(c.services.map(function(s){return SV[s]||s}).join(', ')||'–')}],['Tržby',function(c){return kc(c.revenue)}],['Stav',function(c){return '<span class="pill">'+esc(c.status)+'</span>'}],['Od',function(c){return dt(c.created_at)}]],r,1)}
+function custModal(c){var m=$('#mc');m.innerHTML='<h2>'+esc(c.name||c.company||c.email)+'</h2><div class="kv"><div><span>E-mail</span><b>'+esc(c.email)+'</b></div><div><span>Zdroj</span><b>'+esc(c.source||'–')+'</b></div><div><span>První kontakt</span><b>'+dt(c.first_contact_at||c.created_at)+'</b></div><div><span>Získán</span><b>'+dt(c.won_at)+'</b></div><div><span>Přijaté tržby</span><b>'+kc(c.revenue)+'</b></div><div><span>Vrácené platby</span><b>'+kc(c.refunded)+'</b></div></div>'+
+  '<div class="grid g2" style="margin:14px 0"><div class="f"><label>Jméno</label><input id="cn" value="'+esc(c.name)+'"></div><div class="f"><label>Firma</label><input id="cf" value="'+esc(c.company)+'"></div><div class="f"><label>Telefon</label><input id="cp" value="'+esc(c.phone)+'"></div><div class="f"><label>Web</label><input id="cw" value="'+esc(c.website)+'"></div></div><div class="f"><label>Stav spolupráce</label><select id="cs">'+opts({aktivni:'Aktivní',pauza:'Pozastavená',ukoncena:'Ukončená'},c.status)+'</select></div><div class="f"><label>Interní poznámka</label><textarea id="cno">'+esc(c.note)+'</textarea></div>'+
+  '<h3>Objednávky</h3>'+(c.orders.map(function(o){return '<div class="kv"><div><span>#'+o.number+' · '+(SV[o.service]||o.service)+'</span><b>'+kc(o.amount_czk)+' · '+(OS[o.status]||o.status)+'</b></div></div>'}).join('')||'<p>Žádné.</p>')+'<h3 style="margin-top:12px">Platby</h3>'+(c.payments.map(function(p){return '<div class="kv"><div><span>'+dt(p.created_at)+' · '+(SV[p.service]||p.service)+'</span><b>'+kc(p.amount_czk)+' ('+p.status+')</b></div></div>'}).join('')||'<p>Žádné.</p>')+'<h3 style="margin-top:12px">Předplatná</h3>'+(c.subs.map(function(s){return '<div class="kv"><div><span>'+(SV[s.product]||s.product)+' · od '+dt(s.started_at)+'</span><b>'+kc(s.amount_czk)+' · '+(SUBS[s.status]||s.status)+'</b></div></div>'}).join('')||'<p>Žádné.</p>')+
+  '<div class="row" style="margin-top:16px"><button class="btn p" id="csv" type="button">Uložit</button><button class="btn s" data-x type="button">Zavřít</button></div>';
+  $('#csv').onclick=function(){api('save','POST',{id:c.id,name:$('#cn').value,company:$('#cf').value,phone:$('#cp').value,website:$('#cw').value,status:$('#cs').value,note:$('#cno').value},'entity=customers').then(function(){say('Uloženo');closeM();load()}).catch(function(){say('Uložení se nepovedlo')})};openM()}
+function newCust(){$('#mc').innerHTML='<h2>Nový zákazník</h2><div class="f"><label>E-mail *</label><input id="ne"></div><div class="f"><label>Jméno</label><input id="nn"></div><div class="f"><label>Firma</label><input id="nf"></div><div class="f"><label>Telefon</label><input id="np"></div><div class="err" id="nerr"></div><div class="row"><button class="btn p" id="nsv" type="button">Vytvořit</button><button class="btn s" data-x type="button">Zavřít</button></div>';openM();
+  $('#nsv').onclick=function(){api('save','POST',{email:$('#ne').value,name:$('#nn').value,company:$('#nf').value,phone:$('#np').value,source:'ručně'},'entity=customers').then(function(){say('Vytvořeno');closeM();load()}).catch(function(){$('#nerr').textContent='Zkontrolujte e-mail.'})}}
+
+/* poptávky */
+function vPop(){var L=D.leads,by=function(f){var o={};L.forEach(function(l){var k=f(l)||'neuvedeno';o[k]=(o[k]||0)+1});return o};
+  return '<div class="grid g4" style="margin-bottom:16px">'+stat('Poptávek celkem',L.length)+stat('Nové',L.filter(function(l){return l.status==='nova'}).length,1)+stat('Získáno zákazníků',L.filter(function(l){return l.status==='vyhrano'}).length)+stat('Konverze',(L.length?Math.round(L.filter(function(l){return l.status==='vyhrano'}).length/L.length*1000)/10:0)+' %')+'</div>'+
+  '<div class="row" style="margin-bottom:14px"><input class="grow" id="q" placeholder="Hledat…" aria-label="Hledat"><select id="ft" style="width:auto" aria-label="Typ">'+opts(TY,'','Všechny typy')+'</select><select id="fs" style="width:auto" aria-label="Služba">'+opts(SV,'','Všechny služby')+'</select><select id="fst" style="width:auto" aria-label="Stav">'+opts(LS,'','Všechny stavy')+'</select>'+exp('leads')+'</div><div class="row" style="margin-bottom:14px"><small>Podle služby: '+Object.entries(by(function(l){return SV[l.service]})).map(function(e){return e[0]+' '+e[1]}).join(' · ')+'</small></div><div id="tb"></div>'}
+function popList(){var q=($('#q').value||'').toLowerCase(),r=D.leads.filter(function(l){return (!q||JSON.stringify(l).toLowerCase().indexOf(q)>-1)&&(!$('#ft').value||l.type===$('#ft').value)&&(!$('#fs').value||l.service===$('#fs').value)&&(!$('#fst').value||l.status===$('#fst').value)});window._l=r;
+  $('#tb').innerHTML=r.length?r.map(function(l,i){var a=l.answers||{};return '<article class="card" style="margin-bottom:12px" data-lid="'+i+'"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><b>'+esc(l.company||l.name||l.contact)+'</b><br><small>'+esc(l.contact)+' · '+esc(TY[l.type]||l.type)+' · '+esc(SV[l.service]||'–')+' · '+dt(l.created_at)+'</small></div><span class="pill '+(/^Horký/.test(l.priority||'')?'hot':l.priority==='Střední'?'mid':'')+'">'+esc(l.priority||'')+'</span></div>'+
+    (a.obor?'<p style="margin-top:6px">'+esc([].concat(a.obor).join(', '))+(a.rozp?' · rozpočet '+esc([].concat(a.rozp).join(', ')):'')+(a.obrat?' · obrat '+esc([].concat(a.obrat).join(', ')):'')+'</p>':'')+(l.message?'<p style="margin-top:6px;color:var(--ink);white-space:pre-wrap">'+esc(l.message)+'</p>':'')+
+    '<div class="row" style="margin-top:10px"><select class="ls" style="width:auto" aria-label="Stav">'+opts(LS,l.status)+'</select><input class="grow ln" placeholder="Interní poznámka" value="'+esc(l.note)+'" aria-label="Poznámka"><button class="btn s" data-sv type="button">Uložit</button>'+(l.status!=='vyhrano'?'<button class="btn p" data-win type="button">Vyhráno → zákazník</button>':'')+'<button class="btn d" data-del type="button">Smazat</button></div></article>'}).join(''):'<div class="card empty"><h3>Zatím nic</h3><p>Poptávky se tu objeví automaticky.</p></div>'}
+function winModal(l){$('#mc').innerHTML='<h2>Vytvořit zákazníka a objednávku</h2><p>Údaje se převezmou z poptávky. Stejný e-mail se nezaloží dvakrát.</p><div class="f" style="margin-top:12px"><label>E-mail zákazníka *</label><input id="we" value="'+esc(l.email||'')+'"></div><div class="f"><label>Služba</label><select id="ws">'+opts(SV,l.service||'web')+'</select></div><div class="f"><label>Název objednávky</label><input id="wt"></div><div class="f"><label>Cena (Kč)</label><input id="wa" type="number" min="0" value="0"></div><div class="err" id="werr"></div><div class="row"><button class="btn p" id="wgo" type="button">Vytvořit</button><button class="btn s" data-x type="button">Zavřít</button></div>';openM();
+  $('#wgo').onclick=function(){api('convert','POST',{lead_id:l.id,email:$('#we').value,service:$('#ws').value,title:$('#wt').value,amount:$('#wa').value}).then(function(){say('Zákazník a objednávka vytvořeny');closeM();load()}).catch(function(){$('#werr').textContent='Zkontrolujte e-mail.'})}}
+
+/* objednávky */
+function vObj(){return '<div class="row" style="margin-bottom:14px"><input class="grow" id="q" placeholder="Hledat zákazníka, číslo…" aria-label="Hledat"><select id="fs" style="width:auto" aria-label="Služba">'+opts(SV,'','Všechny služby')+'</select><select id="fst" style="width:auto" aria-label="Stav">'+opts(OS,'','Všechny stavy')+'</select><input type="date" id="df" style="width:auto" aria-label="Od"><input type="date" id="dto" style="width:auto" aria-label="Do"><button class="btn p" id="no" type="button">Nová objednávka</button>'+exp('orders')+'</div><div id="tb"></div>'}
+function objTable(){var q=($('#q').value||'').toLowerCase(),r=D.orders.filter(function(o){return (!q||(String(o.number)+(o.cname||'')+(o.cemail||'')+(o.title||'')).toLowerCase().indexOf(q)>-1)&&(!$('#fs').value||o.service===$('#fs').value)&&(!$('#fst').value||o.status===$('#fst').value)&&(!$('#df').value||o.created_at.slice(0,10)>=$('#df').value)&&(!$('#dto').value||o.created_at.slice(0,10)<=$('#dto').value)});window._o=r;
+  $('#tb').innerHTML=tbl([['Č.',function(o){return '#'+o.number}],['Zákazník',function(o){return esc(o.cname||'–')}],['Služba',function(o){return esc(SV[o.service]||o.service)+(o.title?'<br><small>'+esc(o.title)+'</small>':'')}],['Cena',function(o){return kc(o.amount_czk)}],['Stav',function(o){return '<select data-os="'+o.id+'" style="width:auto">'+opts(OS,o.status)+'</select>'}],['Platba',function(o){return '<span class="pill '+(o.payment_status==='zaplaceno'?'ok':o.payment_status==='nezaplaceno'?'bad':'')+'">'+PS[o.payment_status]+'</span>'+(o.payment_status==='nezaplaceno'&&o.status!=='zrusena'&&+o.amount_czk>0?'<br><button class="btn s" style="margin-top:6px;padding:5px 10px" data-paid="'+o.id+'" type="button">Označit zaplaceno</button>':'')}],['Datum',function(o){return dt(o.created_at)}]],r)}
+function newOrd(){$('#mc').innerHTML='<h2>Nová objednávka</h2><div class="f"><label>Zákazník *</label><select id="oc">'+D.customers.map(function(c){return '<option value="'+c.id+'">'+esc(c.name||c.company||c.email)+' ('+esc(c.email)+')</option>'}).join('')+'</select></div><div class="f"><label>Služba</label><select id="os">'+opts(SV,'web')+'</select></div><div class="f"><label>Název</label><input id="ot"></div><div class="f"><label>Cena (Kč)</label><input id="oa" type="number" min="0" value="0"></div><div class="err" id="oerr"></div><div class="row"><button class="btn p" id="osv" type="button">Vytvořit</button><button class="btn s" data-x type="button">Zavřít</button></div>';openM();
+  $('#osv').onclick=function(){api('save','POST',{customer_id:$('#oc').value,service:$('#os').value,title:$('#ot').value,amount_czk:$('#oa').value},'entity=orders').then(function(){say('Vytvořeno');closeM();load()}).catch(function(){$('#oerr').textContent='Nejdřív vytvořte zákazníka.'})}}
+
+/* předplatná */
+function vSub(){var S=D.subs,act=S.filter(function(s){return s.status==='active'||s.status==='trialing'}),mrr=act.reduce(function(t,s){return t+(s.interval==='year'?s.amount_czk/12:+s.amount_czk)},0);
+  return '<div class="grid g4" style="margin-bottom:16px">'+stat('Aktivní',act.length,1)+stat('MRR',kc(mrr),1)+stat('Zrušená',S.filter(function(s){return s.status==='canceled'}).length)+stat('Neúspěšné platby',S.reduce(function(t,s){return t+s.failed_payments},0))+'</div><div class="row" style="margin-bottom:14px">'+exp('subs')+'</div>'+
+  tbl([['Zákazník',function(s){return esc(s.cname||'–')+'<br><small>'+esc(s.cemail||'')+'</small>'}],['Typ',function(s){return esc(SV[s.product]||s.product)}],['Cena',function(s){return kc(s.amount_czk)+' / '+(s.interval==='year'?'rok':'měsíc')}],['Stav',function(s){return '<span class="pill '+(s.status==='active'?'ok':s.status==='canceled'||s.status==='past_due'?'bad':'')+'">'+(SUBS[s.status]||s.status)+'</span>'+(s.cancel_at_period_end?'<br><small>končí na konci období</small>':'')}],['Zahájeno',function(s){return dt(s.started_at)}],['Další platba',function(s){return dt(s.next_payment_at)}],['Zrušeno',function(s){return dt(s.canceled_at)}],['Neúspěšné',function(s){return s.failed_payments}]],S)}
+
+/* finance */
+function vFin(){var s=ov.stats,P=D.payments;return perBar()+'<div class="grid g4" style="margin-bottom:16px">'+stat('Skutečně přijaté tržby (období)',kc(s.revenue_period),1,s.delta.revenue)+stat('Evidované náklady (období)',kc(s.expenses_period),0,s.delta.expenses)+stat('Orientační provozní výsledek',kc(s.result_period),1)+stat('Vrácené platby',kc(s.refunds_period))+'</div>'+
+  '<div class="card" style="margin-bottom:16px"><h3>Příjmy podle služeb (období)</h3>'+Object.keys(SV).map(function(k){return '<div class="kv"><div><span>'+SV[k]+'</span><b>'+kc(s.by_service[k])+'</b></div></div>'}).join('')+'</div>'+
+  '<div class="card" style="margin-bottom:16px"><p>Do tržeb se počítají jen skutečně zaplacené platby po odečtení vratek. Objednávky, poptávky, čekací listina, neúspěšné platby ani očekávané budoucí platby se nezapočítávají. „Orientační provozní výsledek“ je tržby minus ručně zadané náklady. Není to zisk po zdanění ani cash flow a neřeší daně ani DPH.</p></div>'+
+  '<div class="row" style="margin-bottom:10px"><h3 style="margin:0">Platby</h3>'+exp('payments')+'</div>'+tbl([['Datum',function(p){return dt(p.created_at)}],['Zákazník',function(p){return esc(p.cname||'–')}],['Služba',function(p){return esc(SV[p.service]||p.service)}],['Částka',function(p){return kc(p.amount_czk)}],['Vráceno',function(p){return kc(p.refunded_czk)}],['Stav',function(p){return '<span class="pill '+(p.status==='paid'?'ok':p.status==='failed'?'bad':'')+'">'+p.status+'</span>'}],['Způsob',function(p){return esc(p.method||'–')}],['',function(p){return p.method!=='stripe'&&p.status!=='failed'&&!+p.refunded_czk?'<button class="btn s" style="padding:5px 10px" data-ref="'+p.id+'" type="button">Zaznamenat vratku</button>':''}]],P)}
+
+/* analytika */
+function vAn(){var s=ov.stats,sr=ov.series;return perBar()+'<div class="grid g4" style="margin-bottom:16px">'+[stat('Poptávky',s.leads_period,0,s.delta.leads),stat('Získaní zákazníci',s.leads_won_period),stat('Konverze poptávka → zákazník',s.conversion+' %'),stat('Průměrná doba získání',s.avg_days_to_win+' dní'),stat('Průměrná hodnota objednávky',kc(s.avg_order)),stat('Noví předplatitelé',s.subs_new),stat('Churn rate',s.churn+' %'),stat('Průměrná útrata',kc(s.avg_spend))].join('')+'</div><div class="grid g2">'+objChart('Poptávky podle služby',s.leads_by_service,SV)+objChart('Zdroje poptávek',s.leads_by_source,TY)+chart('Poptávky a získaní zákazníci',sr.labels,[{n:'Poptávky',v:sr.leads},{n:'Vyhráno',v:sr.won}],'bar')+chart('Předplatitelé a MRR',sr.labels,[{n:'Předplatitelé',v:sr.subs}],'line')+'</div><div class="card" style="margin-top:16px"><h3>Návštěvnost webu</h3><p>Analytika není připojena. Návštěvy, zdroje návštěvnosti a vstupní stránky se zde nezobrazují. Připojte Google Analytics (proměnná GA_ID) a data prohlížejte v Google Analytics a Search Console. Čísla výše vycházejí jen z poptávek a plateb ve vaší databázi.</p></div>'}
+
+/* náklady */
+function vNak(){var cats=(D.cats||[]);return '<div class="card" style="margin-bottom:16px"><h3>Přidat náklad</h3><div class="row"><input type="date" id="xd" style="width:auto" value="'+new Date().toISOString().slice(0,10)+'" aria-label="Datum"><select id="xc" style="width:auto" aria-label="Kategorie">'+cats.map(function(c){return '<option>'+esc(c)+'</option>'}).join('')+'</select><input id="xa" type="number" min="0" placeholder="Částka Kč" style="width:130px" aria-label="Částka"><input id="xn" class="grow" placeholder="Poznámka" aria-label="Poznámka"><button class="btn p" id="xs" type="button">Přidat</button>'+exp('expenses')+'</div></div>'+tbl([['Datum',function(e){return dt(e.date)}],['Kategorie',function(e){return esc(e.category)}],['Částka',function(e){return kc(e.amount_czk)}],['Poznámka',function(e){return esc(e.note||'')}],['',function(e){return '<button class="btn d" style="padding:5px 10px" data-xd="'+e.id+'" type="button">Smazat</button>'}]],D.expenses)}
+
+/* upozornění */
+function vUp(){var N=D.notifications;return '<div class="row" style="margin-bottom:14px"><button class="btn p" id="ra" type="button">Označit vše jako přečtené</button></div>'+(N.length?N.map(function(n){return '<div class="card" style="margin-bottom:10px;'+(n.read?'opacity:.65':'')+'"><div class="row" style="justify-content:space-between"><div><b>'+esc(n.title)+'</b><br><small>'+esc(n.body||'')+' · '+new Date(n.created_at).toLocaleString('cs-CZ')+'</small></div>'+(n.read?'':'<button class="btn s" data-rd="'+n.id+'" type="button">Přečteno</button>')+'</div></div>'}).join(''):'<div class="card empty"><h3>Žádná upozornění</h3></div>')}
+
+/* nastavení */
+function vSet(){var st=D.stripe.stripe,it=D.stripe.integrations,S=D.settings,ck=function(b,t){return '<div class="kv"><div><span>'+t+'</span><b class="'+(b==null?'':b?'ok':'no')+'">'+(b==null?'Ověřte ve Vercelu':b?'Splněno':'Chybí')+'</b></div></div>'},pr=function(k,t){return '<div class="f"><label>'+t+'</label><input type="number" min="0" data-set="'+k+'" value="'+S[k]+'"></div>'};
+  return '<div class="grid g2"><div class="card"><h3>Ceny (zobrazené na webu)</h3><p style="margin-bottom:12px">Mění se hned. Cena v kalkulačce a na webu se řídí těmito hodnotami. Cena předplatného ve Stripe se mění ve Stripe (nová cena a nové Price ID).</p>'+pr('price_growth','Růstový systém (Kč / měsíc)')+pr('price_care','Website Care (Kč / měsíc)')+pr('price_landing','Landing page od (Kč)')+pr('price_web_min','Web na míru od (Kč)')+pr('price_web_max','Web na míru do (Kč)')+pr('price_auto_min','Automatizace od (Kč)')+pr('price_auto_max','Automatizace do (Kč)')+'<button class="btn p" id="sp" type="button">Uložit ceny</button></div>'+
+  '<div class="card"><h3>Stav Stripe</h3><p style="margin-bottom:10px">Nákup Růstového systému se odemkne jen když je splněno vše níže. Tajné klíče Stripe tato stránka nevidí, ověříte je ve Vercelu. Do té doby web ukazuje režim přípravy a čekací listinu.</p>'+ck(st.enabled,'STRIPE_ENABLED = 1')+ck(st.secretKey,'Tajný klíč (STRIPE_SECRET_KEY)')+ck(st.priceId,'ID ceny (STRIPE_PRICE_GROWTH)')+ck(st.priceValid,'Cena existuje, je aktivní, měsíční a v CZK')+ck(st.webhookSecret,'Podpisový klíč webhooku (STRIPE_WEBHOOK_SECRET)')+ck(st.webhookVerified,'Ověřený webhook (dorazila podepsaná událost)')+'<div class="kv"><div><span><b>Prodej je</b></span><b class="'+(st.ready==null?'':st.ready?'ok':'no')+'">'+(st.ready==null?'doplňte SITE_URL v souboru':st.ready?'ODEMČEN':'V REŽIMU PŘÍPRAVY')+'</b></div></div></div>'+
+  '<div class="card"><h3>Integrace</h3>'+ck(it.email,'E-mail (Resend)')+ck(it.notifyOwner,'E-mailové notifikace o nových poptávkách (NOTIFY_OWNER=1)')+ck(it.analytics,'Analytika (GA_ID)')+'<p style="margin-top:10px">Citlivé klíče se nastavují jen ve Vercelu, ne zde. Přihlášení chrání účet v Supabase a zabezpečení databáze (RLS).</p></div>'+
+  '<div class="card"><h3>Kategorie nákladů</h3><div class="f"><textarea id="cats">'+esc((S.expense_categories||[]).join(', '))+'</textarea></div><small>Oddělujte čárkou.</small><div class="row" style="margin-top:10px"><button class="btn p" id="sc" type="button">Uložit kategorie</button></div></div></div>'}
+
+/* události */
+function openM(){$('#md').classList.add('open')}function closeM(){$('#md').classList.remove('open')}
+$('#md').addEventListener('click',function(e){if(e.target===this||e.target.closest('[data-x]'))closeM()});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM()});
+function bind(){
+  var v=$('#view');
+  if($('#pk'))bindPer();
+  if(tab==='zakaznici'){['q','fs','so'].forEach(function(i){$('#'+i).oninput=zakTable});zakTable();$('#nc').onclick=newCust}
+  if(tab==='poptavky'){['q','ft','fs','fst'].forEach(function(i){$('#'+i).oninput=popList});popList()}
+  if(tab==='objednavky'){['q','fs','fst','df','dto'].forEach(function(i){$('#'+i).oninput=objTable});objTable();$('#no').onclick=newOrd}
+  if(tab==='naklady'){api('settings').then(function(d){D.cats=d.settings.expense_categories;var c=$('#xc');if(c&&!c.options.length)c.innerHTML=D.cats.map(function(x){return '<option>'+esc(x)+'</option>'}).join('')});
+    $('#xs').onclick=function(){api('save','POST',{date:$('#xd').value,category:$('#xc').value,amount_czk:$('#xa').value,note:$('#xn').value},'entity=expenses').then(function(){say('Přidáno');load()}).catch(function(){say('Zkontrolujte částku')})}}
+  if(tab==='upozorneni'&&$('#ra'))$('#ra').onclick=function(){api('read','POST',{all:true}).then(load)};
+  if(tab==='nastaveni'){$('#sp').onclick=function(){var q=[].slice.call(v.querySelectorAll('[data-set]')).map(function(i){return api('save','POST',{key:i.dataset.set,value:i.value},'entity=settings')});Promise.all(q).then(function(){say('Ceny uloženy');load()}).catch(function(){say('Uložení se nepovedlo')})};
+    $('#sc').onclick=function(){api('save','POST',{key:'expense_categories',value:$('#cats').value.split(',').map(function(x){return x.trim()}).filter(Boolean)},'entity=settings').then(function(){say('Uloženo');load()})}}
+}
+document.addEventListener('click',function(e){var b;
+  if(b=e.target.closest('[data-tab]')){tab=b.dataset.tab;load()}
+  if(b=e.target.closest('[data-exp]')){listData(b.dataset.exp,{}).then(function(r){csvDownload(r,b.dataset.exp)}).catch(function(){say('Export se nepovedl')})}
+  if(b=e.target.closest('tr[data-row]')){custModal(window._z[+b.dataset.row])}
+  if(b=e.target.closest('[data-lid]')){var l=window._l[+b.dataset.lid],a=e.target.closest('button');if(!a)return;var c=b;
+    if(a.hasAttribute('data-sv'))api('save','POST',{id:l.id,status:c.querySelector('.ls').value,note:c.querySelector('.ln').value},'entity=leads').then(function(){say('Uloženo');load()}).catch(function(){say('Uložení se nepovedlo')});
+    if(a.hasAttribute('data-win'))winModal(l);
+    if(a.hasAttribute('data-del')&&confirm('Opravdu smazat tuto poptávku?'))api('delete','POST',{id:l.id},'entity=leads').then(function(){say('Smazáno');load()})}
+  if(b=e.target.closest('[data-paid]')){if(confirm('Zaznamenat, že tato objednávka byla skutečně zaplacena? Částka se započítá do tržeb.'))api('markpaid','POST',{order_id:b.dataset.paid}).then(function(){say('Platba zaznamenána');load()}).catch(function(){say('Nepovedlo se')})}
+  if(b=e.target.closest('[data-ref]')){var a=prompt('Vrácená částka v Kč:');if(a)api('refund','POST',{payment_id:b.dataset.ref,amount:a}).then(function(){say('Vratka zaznamenána');load()}).catch(function(){say('Zkontrolujte částku')})}
+  if(b=e.target.closest('[data-xd]')){if(confirm('Smazat náklad?'))api('delete','POST',{id:b.dataset.xd},'entity=expenses').then(function(){load()})}
+  if(b=e.target.closest('[data-rd]'))api('read','POST',{id:b.dataset.rd}).then(load);
+});
+document.addEventListener('change',function(e){var s=e.target.closest('[data-os]');if(s)api('save','POST',{id:s.dataset.os,status:s.value},'entity=orders').then(function(){say('Stav uložen');load()}).catch(function(){say('Uložení se nepovedlo')})});
+$('#lf').addEventListener('submit',function(e){e.preventDefault();$('#le').textContent='';login($('#lem').value.trim(),$('#pw').value).then(function(){$('#pw').value='';load()}).catch(function(x){$('#le').textContent=LOGIN_ERR[x&&x.message]||('Neznámá chyba: '+(x&&x.message))})});
+$('#out').onclick=function(){keep(null);show(true)};
+load();
+})();
+</script>
+</body>
+</html>
