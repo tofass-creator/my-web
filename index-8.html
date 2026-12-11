@@ -75,12 +75,12 @@ var OS={nova:'Nová',ceka_na_zaplaceni:'Čeká na zaplacení',zaplacena:'Zaplace
 var PS={nezaplaceno:'Nezaplaceno',zaplaceno:'Zaplaceno',castecne_vraceno:'Částečně vráceno',vraceno:'Vráceno'};
 var TY={lead_magnet:'Průvodce',poptavka:'Poptávka',kontakt:'Zpráva',growth_waitlist:'Čekací listina'};
 var SUBS={active:'Aktivní',trialing:'Zkušební',past_due:'Po splatnosti',canceled:'Zrušené',unpaid:'Nezaplacené',incomplete:'Nedokončené'};
-var TABS=[['prehled','Přehled'],['zakaznici','Zákazníci'],['poptavky','Poptávky'],['objednavky','Objednávky'],['predplatna','Předplatná'],['finance','Finance'],['analytika','Analytika'],['naklady','Náklady'],['upozorneni','Upozornění'],['nastaveni','Nastavení']];
+var TABS=[['prehled','Přehled'],['zakaznici','Zákazníci'],['kontakty','Kontakty'],['poptavky','Poptávky'],['objednavky','Objednávky'],['predplatna','Předplatná'],['finance','Finance'],['analytika','Analytika'],['naklady','Náklady'],['upozorneni','Upozornění'],['nastaveni','Nastavení']];
 
 /* ============ NASTAVENÍ (vložte své hodnoty) ============ */
 var CONFIG={
-  SUPABASE_URL:'https://suxcmfhfjprijcdrpjtc.supabase.co',   // Supabase > Project Settings > API > Project URL
-  SUPABASE_KEY:'sb_publishable_Yi-xO4dAkQfln4atOvzLqQ_HiWlmCYv',  // Supabase > Project Settings > API > anon / publishable klíč (NE service_role!)
+  SUPABASE_URL:'https://VASE-PROJEKT.supabase.co',   // Supabase > Project Settings > API > Project URL
+  SUPABASE_KEY:'VLOZTE_ANON_NEBO_PUBLISHABLE_KLIC',  // Supabase > Project Settings > API > anon / publishable klíč (NE service_role!)
   SITE_URL:''                                         // adresa webu, např. https://www.vasedomena.cz (jen pro zobrazení stavu Stripe, volitelné)
 };
 /* ============ PŘIHLÁŠENÍ A DATA (Supabase přímo z prohlížeče, chráněno RLS) ============ */
@@ -291,11 +291,11 @@ function drawNav(){$('#nav').innerHTML=TABS.map(function(t){return '<button type
 function load(){
   var need={prehled:'ov',finance:'ov',analytika:'ov'}[tab],p=[];
   if(need){var r=range();p.push(api('overview','GET',null,'from='+r.from+'&to='+r.to).then(function(d){ov=d}))}
-  var E={zakaznici:['customers'],poptavky:['leads','customers'],objednavky:['orders','customers'],predplatna:['subs'],finance:['payments','expenses'],analytika:[],naklady:['expenses'],upozorneni:['notifications']}[tab]||[];
+  var E={zakaznici:['customers'],kontakty:['leads','customers'],poptavky:['leads','customers'],objednavky:['orders','customers'],predplatna:['subs'],finance:['payments','expenses'],analytika:[],naklady:['expenses'],upozorneni:['notifications']}[tab]||[];
   E.forEach(function(e){p.push(api('data','GET',null,'entity='+e).then(function(d){D[e]=d.rows}))});
   if(tab==='nastaveni')p.push(Promise.all([api('stripe'),api('settings')]).then(function(r){D.stripe=r[0];D.settings=r[1].settings}));
   return Promise.all(p).then(function(){show(false);drawNav();draw();loadNotif()}).catch(function(e){if(e==='401')show(true);else{say('Načtení se nepovedlo');console.error(e)}})}
-function draw(){var v=$('#view');v.innerHTML=({prehled:vPrehled,zakaznici:vZak,poptavky:vPop,objednavky:vObj,predplatna:vSub,finance:vFin,analytika:vAn,naklady:vNak,upozorneni:vUp,nastaveni:vSet})[tab]();bind()}
+function draw(){var v=$('#view');v.innerHTML=({prehled:vPrehled,zakaznici:vZak,kontakty:vKon,poptavky:vPop,objednavky:vObj,predplatna:vSub,finance:vFin,analytika:vAn,naklady:vNak,upozorneni:vUp,nastaveni:vSet})[tab]();bind()}
 
 /* přehled */
 function vPrehled(){var s=ov.stats,d=s.delta,sr=ov.series;
@@ -317,6 +317,34 @@ function custModal(c){var m=$('#mc');m.innerHTML='<h2>'+esc(c.name||c.company||c
   $('#csv').onclick=function(){api('save','POST',{id:c.id,name:$('#cn').value,company:$('#cf').value,phone:$('#cp').value,website:$('#cw').value,status:$('#cs').value,note:$('#cno').value},'entity=customers').then(function(){say('Uloženo');closeM();load()}).catch(function(){say('Uložení se nepovedlo')})};openM()}
 function newCust(){$('#mc').innerHTML='<h2>Nový zákazník</h2><div class="f"><label>E-mail *</label><input id="ne"></div><div class="f"><label>Jméno</label><input id="nn"></div><div class="f"><label>Firma</label><input id="nf"></div><div class="f"><label>Telefon</label><input id="np"></div><div class="err" id="nerr"></div><div class="row"><button class="btn p" id="nsv" type="button">Vytvořit</button><button class="btn s" data-x type="button">Zavřít</button></div>';openM();
   $('#nsv').onclick=function(){api('save','POST',{email:$('#ne').value,name:$('#nn').value,company:$('#nf').value,phone:$('#np').value,source:'ručně'},'entity=customers').then(function(){say('Vytvořeno');closeM();load()}).catch(function(){$('#nerr').textContent='Zkontrolujte e-mail.'})}}
+
+
+/* kontakty: adresář všech e-mailů a telefonů, spárovaný s jménem a firmou */
+function normPhone(p){var d=String(p||'').replace(/\D/g,'');if(d.length>9)d=d.slice(-9);return d.length>=9?d:''}
+var KT={poptavka:'Poptávka',lead_magnet:'Průvodce',kontakt:'Zpráva',growth_waitlist:'Čekací listina',zakaznik:'Zákazník'};
+function buildContacts(){
+  var groups=[],by={};
+  function mk(){var g={names:[],companies:[],emails:[],phones:[],items:[],types:{},services:{},first:null,last:null,marketing:false,customer:false};groups.push(g);return g}
+  function addU(a,v){if(v&&a.indexOf(v)<0)a.push(v)}
+  function absorb(g,o){o.names.forEach(function(x){addU(g.names,x)});o.companies.forEach(function(x){addU(g.companies,x)});o.emails.forEach(function(x){addU(g.emails,x)});o.phones.forEach(function(x){addU(g.phones,x)});g.items=g.items.concat(o.items);for(var k in o.types)g.types[k]=1;for(var k2 in o.services)g.services[k2]=1;g.marketing=g.marketing||o.marketing;g.customer=g.customer||o.customer;if(!g.first||(o.first&&o.first<g.first))g.first=o.first;if(!g.last||(o.last&&o.last>g.last))g.last=o.last}
+  function add(r){
+    var keys=[];if(r.email)keys.push('e:'+r.email.toLowerCase());var ph=normPhone(r.phone);if(ph)keys.push('p:'+ph);if(!keys.length)return;
+    var g=null;keys.forEach(function(k){var x=by[k];if(!x)return;if(!g)g=x;else if(x!==g){absorb(g,x);groups.splice(groups.indexOf(x),1);Object.keys(by).forEach(function(kk){if(by[kk]===x)by[kk]=g})}});
+    if(!g)g=mk();keys.forEach(function(k){by[k]=g});
+    addU(g.names,r.name);addU(g.companies,r.company);addU(g.emails,r.email&&r.email.toLowerCase());addU(g.phones,r.phone);
+    g.items.push(r);g.types[r.type]=1;if(r.service)g.services[r.service]=1;g.marketing=g.marketing||!!r.marketing;g.customer=g.customer||r.type==='zakaznik';
+    if(!g.first||r.date<g.first)g.first=r.date;if(!g.last||r.date>g.last)g.last=r.date}
+  (D.leads||[]).forEach(function(l){var isMail=/@/.test(l.contact||'');add({type:l.type,name:l.name,company:l.company,email:l.email||(isMail?l.contact:''),phone:l.phone||(!isMail?l.contact:''),service:l.service,message:l.message,date:l.created_at,marketing:l.marketing_consent,status:l.status})});
+  (D.customers||[]).forEach(function(c){add({type:'zakaznik',name:c.name,company:c.company,email:c.email,phone:c.phone,date:c.created_at})});
+  groups.forEach(function(g){g.items.sort(function(a,b){return a.date<b.date?1:-1})});
+  return groups.sort(function(a,b){return a.last<b.last?1:-1})}
+function vKon(){return '<div class="row" style="margin-bottom:14px"><input class="grow" id="q" placeholder="Hledat jméno, firmu, e-mail, telefon…" aria-label="Hledat"><select id="kty" style="width:auto" aria-label="Zdroj">'+opts(KT,'','Všechny zdroje')+'</select><select id="kfl" style="width:auto" aria-label="Filtr"><option value="">Všechny kontakty</option><option value="phone">Jen s telefonem</option><option value="mkt">Jen se souhlasem s marketingem</option></select><button class="btn s" data-expc type="button">Export CSV</button></div><div class="row" style="margin-bottom:12px"><small id="kcnt"></small></div><div id="tb"></div><p style="margin-top:12px"><small>Marketingové zprávy posílejte jen těm, kdo dali souhlas (sloupec „Marketing“). Na poptávku nebo dotaz můžete odpovědět každému.</small></p>'}
+function konList(){var q=($('#q').value||'').toLowerCase(),t=$('#kty').value,f=$('#kfl').value,all=buildContacts();
+  var r=all.filter(function(g){return (!q||JSON.stringify([g.names,g.companies,g.emails,g.phones]).toLowerCase().indexOf(q)>-1)&&(!t||g.types[t])&&(f!=='phone'||g.phones.length)&&(f!=='mkt'||g.marketing)});window._k=r;
+  $('#kcnt').textContent='Zobrazeno '+r.length+' z '+all.length+' kontaktů · s telefonem '+all.filter(function(g){return g.phones.length}).length;
+  $('#tb').innerHTML=tbl([['Jméno / firma',function(g){return '<b>'+esc(g.names[0]||g.companies[0]||g.emails[0]||g.phones[0])+'</b>'+(g.names[0]&&g.companies[0]?'<br><small>'+esc(g.companies.join(', '))+'</small>':'')}],['E-mail',function(g){return g.emails.map(function(e){return '<a href="mailto:'+esc(e)+'">'+esc(e)+'</a>'}).join('<br>')||'–'}],['Telefon',function(g){return g.phones.map(function(p){return '<a href="tel:'+esc(p.replace(/\s/g,''))+'">'+esc(p)+'</a>'}).join('<br>')||'–'}],['Zdroj',function(g){return Object.keys(g.types).map(function(k){return '<span class="pill'+(k==='zakaznik'?' ok':'')+'">'+(KT[k]||k)+'</span>'}).join(' ')}],['Poslední kontakt',function(g){return dt(g.last)}],['Marketing',function(g){return g.marketing?'<span class="pill ok">ano</span>':'<span class="pill">ne</span>'}]],r,1)}
+function konModal(g){var m=$('#mc');m.innerHTML='<h2>'+esc(g.names[0]||g.companies[0]||g.emails[0]||g.phones[0])+'</h2><div class="kv"><div><span>Jméno</span><b>'+esc(g.names.join(', ')||'–')+'</b></div><div><span>Firma</span><b>'+esc(g.companies.join(', ')||'–')+'</b></div><div><span>E-mail</span><b>'+(g.emails.map(function(e){return '<a href="mailto:'+esc(e)+'">'+esc(e)+'</a>'}).join('<br>')||'–')+'</b></div><div><span>Telefon</span><b>'+(g.phones.map(function(p){return '<a href="tel:'+esc(p.replace(/\s/g,''))+'">'+esc(p)+'</a>'}).join('<br>')||'–')+'</b></div><div><span>První kontakt</span><b>'+dt(g.first)+'</b></div><div><span>Souhlas s marketingem</span><b>'+(g.marketing?'ano':'ne')+'</b></div></div><div class="row" style="margin:14px 0">'+(g.phones[0]?'<a class="btn p" href="tel:'+esc(g.phones[0].replace(/\s/g,''))+'">Zavolat</a>':'')+(g.emails[0]?'<a class="btn s" href="mailto:'+esc(g.emails[0])+'">Napsat e-mail</a>':'')+'</div><h3>Historie ('+g.items.length+')</h3>'+g.items.map(function(i){return '<div class="kv"><div><span>'+dt(i.date)+' · '+esc(KT[i.type]||i.type)+(i.service?' · '+esc(SV[i.service]||i.service):'')+'</span><b>'+esc(i.message||'')+'</b></div></div>'}).join('')+'<div class="row" style="margin-top:16px"><button class="btn s" data-x type="button">Zavřít</button></div>';openM()}
+function konCsv(){var cols=['Jméno','Firma','E-mail','Telefon','Zdroje','První kontakt','Poslední kontakt','Souhlas s marketingem'],rows=(window._k||buildContacts()).map(function(g){return {'Jméno':g.names.join(', '),'Firma':g.companies.join(', '),'E-mail':g.emails.join(', '),'Telefon':g.phones.join(', '),'Zdroje':Object.keys(g.types).map(function(k){return KT[k]||k}).join(', '),'První kontakt':g.first,'Poslední kontakt':g.last,'Souhlas s marketingem':g.marketing?'ano':'ne'}});csvDownload(rows,'kontakty')}
 
 /* poptávky */
 function vPop(){var L=D.leads,by=function(f){var o={};L.forEach(function(l){var k=f(l)||'neuvedeno';o[k]=(o[k]||0)+1});return o};
@@ -371,6 +399,7 @@ function bind(){
   var v=$('#view');
   if($('#pk'))bindPer();
   if(tab==='zakaznici'){['q','fs','so'].forEach(function(i){$('#'+i).oninput=zakTable});zakTable();$('#nc').onclick=newCust}
+  if(tab==='kontakty'){['q','kty','kfl'].forEach(function(i){$('#'+i).oninput=konList});konList()}
   if(tab==='poptavky'){['q','ft','fs','fst'].forEach(function(i){$('#'+i).oninput=popList});popList()}
   if(tab==='objednavky'){['q','fs','fst','df','dto'].forEach(function(i){$('#'+i).oninput=objTable});objTable();$('#no').onclick=newOrd}
   if(tab==='naklady'){api('settings').then(function(d){D.cats=d.settings.expense_categories;var c=$('#xc');if(c&&!c.options.length)c.innerHTML=D.cats.map(function(x){return '<option>'+esc(x)+'</option>'}).join('')});
@@ -382,7 +411,8 @@ function bind(){
 document.addEventListener('click',function(e){var b;
   if(b=e.target.closest('[data-tab]')){tab=b.dataset.tab;load()}
   if(b=e.target.closest('[data-exp]')){listData(b.dataset.exp,{}).then(function(r){csvDownload(r,b.dataset.exp)}).catch(function(){say('Export se nepovedl')})}
-  if(b=e.target.closest('tr[data-row]')){custModal(window._z[+b.dataset.row])}
+  if(b=e.target.closest('[data-expc]')){konCsv()}
+  if(b=e.target.closest('tr[data-row]')){if(tab==='kontakty')konModal(window._k[+b.dataset.row]);else custModal(window._z[+b.dataset.row])}
   if(b=e.target.closest('[data-lid]')){var l=window._l[+b.dataset.lid],a=e.target.closest('button');if(!a)return;var c=b;
     if(a.hasAttribute('data-sv'))api('save','POST',{id:l.id,status:c.querySelector('.ls').value,note:c.querySelector('.ln').value},'entity=leads').then(function(){say('Uloženo');load()}).catch(function(){say('Uložení se nepovedlo')});
     if(a.hasAttribute('data-win'))winModal(l);
